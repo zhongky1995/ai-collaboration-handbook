@@ -107,6 +107,53 @@ button, summary { cursor: pointer; }
 .article-figure { margin: 28px 0; }
 .article-figure img { display: block; border-radius: 8px; }
 .article-figure figcaption { margin-top: 10px; font-size: 12px; line-height: 1.8; color: var(--muted); }
+.training-comparison {
+  margin: 18px 0 23px;
+  padding: clamp(14px, 3vw, 22px);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  line-height: 1.55;
+}
+.training-comparison .training-comparison-input { margin: 0 0 14px; }
+.training-comparison fieldset { display: flex; flex-wrap: wrap; gap: 2px 16px; margin: 0 0 14px; }
+.training-comparison legend { padding: 0; margin: 0 0 4px; font-size: .9em; }
+.training-comparison label { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; cursor: pointer; }
+.training-comparison input { margin: 0; accent-color: var(--accent); }
+.training-comparison-probabilities { display: grid; gap: 9px; margin: 0; font-variant-numeric: tabular-nums; }
+.training-comparison-probabilities > div { display: grid; grid-template-columns: 3em minmax(0, 1fr); gap: 9px; }
+.training-comparison-probabilities dd { display: grid; grid-template-columns: 4.4em minmax(0, 1fr); align-items: center; gap: 9px; margin: 0; text-align: right; }
+.training-comparison-bar { height: 7px; border-radius: 999px; background: var(--teal-100); }
+.training-comparison-bar > span { display: block; height: 100%; border-radius: inherit; background: var(--accent); }
+.training-comparison .training-comparison-result { margin: 15px 0 0; color: var(--accent-strong); font-size: .92em; }
+.training-comparison fieldset { align-items: center; row-gap: 8px; }
+.training-comparison .btn-secondary { min-height: 42px; padding: 7px 14px; font-size: .9em; }
+.training-comparison .experiment-slider {
+  display: grid;
+  grid-template-columns: 4.4em minmax(0, 1fr) 3.6em;
+  gap: 8px;
+  font-size: .94em;
+}
+.experiment-slider input { width: 100%; min-width: 0; height: 44px; cursor: pointer; }
+.experiment-slider output { text-align: right; font-variant-numeric: tabular-nums; }
+.experiment-tokens, .sampling-key { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.experiment-tokens span { padding: 5px 9px; border-radius: 5px; background: var(--teal-100); }
+.experiment-tokens .masked { background: var(--neutral-50); color: var(--muted); }
+.sampling-track { display: flex; position: relative; margin: 15px 0; height: 19px; }
+.sampling-track::after {
+  content: "";
+  position: absolute;
+  inset: -6px auto -6px var(--sample-position);
+  width: 2px;
+  background: var(--text);
+  box-shadow: 0 0 0 2px var(--surface);
+}
+.sampling-key { gap: 6px 16px; font-size: .88em; font-variant-numeric: tabular-nums; }
+.sampling-key span::before { content: ""; display: inline-block; width: .72em; height: .72em; margin-right: 5px; }
+.sampling-track span:first-child, .sampling-key span:first-child::before { background: var(--accent); }
+.sampling-track span:nth-child(2), .sampling-key span:nth-child(2)::before { background: #c98439; }
+.sampling-track span:nth-child(3), .sampling-key span:nth-child(3)::before { background: #6b86ac; }
+.training-comparison-result + button { margin-top: 12px; }
 .reader-side { top: 110px; display: block; padding: 0 0 0 20px; border-left: 1px solid var(--line); border-radius: 0; background: transparent; }
 .reader-side h2 { margin: 0 0 17px; font-size: 11px; color: var(--muted); font-weight: 400; }
 .course-article-outline a { display: block; margin: 0 0 12px; font-size: 12px; color: #66786b; text-decoration: none; line-height: 1.7; }

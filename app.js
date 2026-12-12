@@ -588,6 +588,12 @@
       }
       if (/^\s*\|/.test(line)) { closeList(); table.push(line); continue; }
       flushTable();
+      const experiment = line.match(/^<!-- (CAUSAL-WINDOW|TRAINING-COMPARISON|SAMPLING-COMPARISON) -->$/);
+      if (experiment) {
+        closeList();
+        out.push(`<div class="training-comparison" data-experiment="${experiment[1]}"></div>`);
+        continue;
+      }
       const image = line.match(/^!\[([^\]]*)]\(([^)]+)\)\s*$/); if (image) { closeList(); const caption = image[1].trim(); out.push(`<figure class="article-figure"><img src="${C.escapeHtml(image[2])}" alt="${C.escapeHtml(caption)}" loading="lazy">${caption ? `<figcaption>${C.escapeHtml(caption)}</figcaption>` : ""}</figure>`); continue; }
       const h = line.match(/^(#{1,4})\s+(.+)/); if (h) { closeList(); const level = Math.max(2, Math.min(4, h[1].length)); out.push(`<h${level}>${inline(h[2])}</h${level}>`); continue; }
       const ul = line.match(/^[-*]\s+(.+)/); if (ul) { if (list !== "ul") { closeList(); list = "ul"; out.push("<ul>"); } out.push(`<li>${inline(ul[1])}</li>`); continue; }
@@ -649,6 +655,7 @@
     const nextLinks = `<nav class="reader-next" aria-label="上一节和下一节">${previous ? `<a href="${articleHref(previous)}"><span>上一节</span><strong>${C.escapeHtml(previous.title)}</strong></a>` : '<span class="reader-next-empty">这是本层第一节</span>'}${next ? `<a class="next" href="${articleHref(next)}"><span>下一节</span><strong>${C.escapeHtml(next.title)}</strong></a>` : '<a class="next" href="#/directory"><span>本层读完后</span><strong>回到三层学习路线</strong></a>'}</nav>`;
     const backLabel = ["core", "advanced"].includes(article.layer) ? "学习路线" : article.layer === "orientation" ? "学习首页" : article.mode === "lab" ? "案例实验室" : "按需资料";
     app.innerHTML = C.regularShell(active, `<main id="main-content" class="reader-container" data-route="reader"><article class="reader-article"><header class="reader-heading"><span class="reader-kicker">${C.escapeHtml(readerKicker)} <span aria-hidden="true">·</span> 约 ${article.minutes} 分钟</span><h1>${C.escapeHtml(article.title)}</h1></header><div class="markdown-body" id="reading-body">${renderMarkdown(parts.reading, article.path)}</div>${practice}${readingIndex >= 0 ? nextLinks : ""}</article><aside class="reader-side" aria-label="本篇内容"><h2>本篇内容</h2><nav class="course-article-outline" aria-label="文章大纲"></nav><div class="course-outline-links"><a href="${backHref}">← 返回${backLabel}</a><a href="#/reference">查找一个概念 ↗</a>${parts.practice ? '<a href="#reading-practice-note" data-open-practice>文末有可选练习</a>' : ""}</div></aside></main>`);
+    C.mountReadingExperiments(document.getElementById("reading-body"));
     const headings = [...document.querySelectorAll("#reading-body h2, #reading-body h3")];
     headings.forEach((heading, index) => { heading.id = `reading-section-${index + 1}`; });
     document.querySelector(".course-article-outline").innerHTML = headings.map((heading) => `<a href="#${heading.id}" data-outline-target="${heading.id}" class="${heading.tagName === "H3" ? "is-subsection" : ""}">${C.escapeHtml(heading.textContent)}</a>`).join("");

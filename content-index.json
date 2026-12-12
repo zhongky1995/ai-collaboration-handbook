@@ -577,6 +577,18 @@
       },
       {
         "level": 3,
+        "text": "因果掩码、训练集与验证集"
+      },
+      {
+        "level": 3,
+        "text": "预填充、解码与 KV Cache"
+      },
+      {
+        "level": 3,
+        "text": "Top-p、LoRA 与量化"
+      },
+      {
+        "level": 3,
         "text": "预训练与后训练"
       },
       {
@@ -668,7 +680,11 @@
       },
       {
         "level": 2,
-        "text": "一、只预测下一步，为什么还能处理新问题"
+        "text": "一、一句话能出几道训练题"
+      },
+      {
+        "level": 3,
+        "text": "小实验：答案明明在原文里，模型看得见吗？"
       },
       {
         "level": 2,
@@ -679,8 +695,28 @@
         "text": "三、损失怎样改变模型：参数、梯度和反向传播"
       },
       {
+        "level": 3,
+        "text": "小实验：同一句话，训练前后会接什么？"
+      },
+      {
+        "level": 3,
+        "text": "这算学会写纪要了吗？"
+      },
+      {
         "level": 2,
         "text": "四、Transformer 怎样使用一整段前文"
+      },
+      {
+        "level": 3,
+        "text": "同一个“一份”，在两句话里有什么不同"
+      },
+      {
+        "level": 3,
+        "text": "一次注意力计算，究竟混合了什么"
+      },
+      {
+        "level": 3,
+        "text": "从一个坐标走到下一词的概率"
       },
       {
         "level": 2,
@@ -703,8 +739,87 @@
         "text": "教学反馈"
       }
     ],
-    "minutes": 22,
+    "minutes": 27,
     "order": 14
+  },
+  {
+    "id": "01-AI基础认知/10-从按下发送到收到回答.md",
+    "path": "01-AI基础认知/10-从按下发送到收到回答.md",
+    "title": "从按下发送到收到回答：AI 这次读了什么，为什么还记得上次？",
+    "moduleId": "foundation",
+    "moduleTitle": "AI 基础与按需原理",
+    "moduleDir": "01-AI基础认知",
+    "phase": "Prompt / Context",
+    "output": "理解候选答案、上下文与人类责任",
+    "mode": "reference",
+    "stage": null,
+    "unitId": "R-07",
+    "layer": "reference",
+    "courseOrder": 7,
+    "courseModuleId": null,
+    "courseModuleTitle": null,
+    "courseModuleQuestion": null,
+    "courseModuleOutcome": null,
+    "visible": true,
+    "pageType": "reference",
+    "progressEligible": false,
+    "excerpt": "周一，你请助手做了一份会议纪要。周四，你上传新记录，只打了九个字。 照上次的格式整理吧。 过了几秒，屏幕上出现“决定、行动项、待确认”三个熟悉的栏目。往下一看，“修改文案”一栏填的负责人也和上...",
+    "headings": [
+      {
+        "level": 2,
+        "text": "30 秒判断"
+      },
+      {
+        "level": 2,
+        "text": "一、你只发了一句话，模型可能读到一整份材料"
+      },
+      {
+        "level": 2,
+        "text": "二、为什么发出去后要等一会儿"
+      },
+      {
+        "level": 3,
+        "text": "缓存里存的究竟是什么"
+      },
+      {
+        "level": 3,
+        "text": "屏幕上的字为什么一段段冒出来"
+      },
+      {
+        "level": 2,
+        "text": "三、同一份记录，怎么会写出两个版本"
+      },
+      {
+        "level": 3,
+        "text": "小实验：固定这次抽样，只改选词规则"
+      },
+      {
+        "level": 2,
+        "text": "四、隔了三天，助手为什么还能沿用格式"
+      },
+      {
+        "level": 2,
+        "text": "五、选读：同一个模型，为什么有时快、有时慢"
+      },
+      {
+        "level": 3,
+        "text": "模型文件、显存和费用各算哪一笔"
+      },
+      {
+        "level": 2,
+        "text": "六、遇到问题，先改哪一处"
+      },
+      {
+        "level": 3,
+        "text": "可选练习：第二天的项目周报"
+      },
+      {
+        "level": 3,
+        "text": "对照"
+      }
+    ],
+    "minutes": 14,
+    "order": 15
   },
   {
     "id": "02-人机协作基本功/01-把模糊问题变成AI能执行的任务.md",
@@ -775,7 +890,7 @@
       }
     ],
     "minutes": 9,
-    "order": 16
+    "order": 17
   },
   {
     "id": "02-人机协作基本功/02-上下文包是什么.md",
@@ -842,7 +957,7 @@
       }
     ],
     "minutes": 14,
-    "order": 17
+    "order": 18
   },
   {
     "id": "02-人机协作基本功/04-示例反馈和迭代.md",
@@ -925,7 +1040,7 @@
       }
     ],
     "minutes": 11,
-    "order": 19
+    "order": 20
   },
   {
     "id": "03-高频场景实战/01-用AI做资料研究完整案例.md",
@@ -1012,7 +1127,7 @@
       }
     ],
     "minutes": 14,
-    "order": 22
+    "order": 23
   },
   {
     "id": "03-高频场景实战/02-用AI做长文总结.md",
@@ -1111,7 +1226,7 @@
       }
     ],
     "minutes": 9,
-    "order": 23
+    "order": 24
   },
   {
     "id": "03-高频场景实战/03-用AI做会议纪要.md",
@@ -1222,7 +1337,7 @@
       }
     ],
     "minutes": 11,
-    "order": 24
+    "order": 25
   },
   {
     "id": "03-高频场景实战/04-用AI做PPT大纲.md",
@@ -1305,7 +1420,7 @@
       }
     ],
     "minutes": 9,
-    "order": 25
+    "order": 26
   },
   {
     "id": "03-高频场景实战/06-用AI设计自学路径.md",
@@ -1412,7 +1527,7 @@
       }
     ],
     "minutes": 7,
-    "order": 27
+    "order": 28
   },
   {
     "id": "03-高频场景实战/07-用AI做资料核查面板.md",
@@ -1487,7 +1602,7 @@
       }
     ],
     "minutes": 17,
-    "order": 28
+    "order": 29
   },
   {
     "id": "04-AIGC与多模态创作/01-AIGC到底在生成什么.md",
@@ -1578,7 +1693,7 @@
       }
     ],
     "minutes": 10,
-    "order": 30
+    "order": 31
   },
   {
     "id": "04-AIGC与多模态创作/04-三个常见AIGC创作案例拆解.md",
@@ -1697,7 +1812,7 @@
       }
     ],
     "minutes": 11,
-    "order": 33
+    "order": 34
   },
   {
     "id": "04-判断验证与风险/02-如何做事实核查.md",
@@ -1784,7 +1899,7 @@
       }
     ],
     "minutes": 13,
-    "order": 38
+    "order": 39
   },
   {
     "id": "04-判断验证与风险/03-高风险场景与发布边界.md",
@@ -1851,7 +1966,7 @@
       }
     ],
     "minutes": 10,
-    "order": 39
+    "order": 40
   },
   {
     "id": "04-判断验证与风险/04-如何设计轻量Eval.md",
@@ -1930,7 +2045,7 @@
       }
     ],
     "minutes": 17,
-    "order": 40
+    "order": 41
   },
   {
     "id": "05-工作流与方法沉淀/02-从单次任务到Workflow.md",
@@ -1989,7 +2104,7 @@
       }
     ],
     "minutes": 8,
-    "order": 43
+    "order": 44
   },
   {
     "id": "05-工作流与方法沉淀/03-什么时候需要Agent.md",
@@ -2080,7 +2195,7 @@
       }
     ],
     "minutes": 12,
-    "order": 44
+    "order": 45
   },
   {
     "id": "05-工作流与方法沉淀/04-整理个人Skill与案例库.md",
@@ -2147,7 +2262,7 @@
       }
     ],
     "minutes": 10,
-    "order": 45
+    "order": 46
   },
   {
     "id": "06-工具地图与个人系统/01-按任务类型理解AI工具.md",
@@ -2258,7 +2373,7 @@
       }
     ],
     "minutes": 13,
-    "order": 47
+    "order": 48
   },
   {
     "id": "07-共生视角与建设者路径/01-消费者使用者建设者.md",
@@ -2329,7 +2444,7 @@
       }
     ],
     "minutes": 7,
-    "order": 52
+    "order": 53
   },
   {
     "id": "08-练习册与案例库/02-可复制作品模板.md",
@@ -2400,7 +2515,7 @@
       }
     ],
     "minutes": 6,
-    "order": 59
+    "order": 60
   },
   {
     "id": "09-Agent与Harness工程/01-从Prompt到Harness工程.md",
@@ -2499,7 +2614,7 @@
       }
     ],
     "minutes": 12,
-    "order": 62
+    "order": 63
   },
   {
     "id": "09-Agent与Harness工程/02-AgentLoop与状态推进.md",
@@ -2606,7 +2721,7 @@
       }
     ],
     "minutes": 20,
-    "order": 63
+    "order": 64
   },
   {
     "id": "09-Agent与Harness工程/03-上下文工程与长任务.md",
@@ -2646,6 +2761,10 @@
       {
         "level": 2,
         "text": "给不同信息设预算"
+      },
+      {
+        "level": 3,
+        "text": "算一轮真正能放多少材料"
       },
       {
         "level": 2,
@@ -2712,8 +2831,8 @@
         "text": "验收标准"
       }
     ],
-    "minutes": 12,
-    "order": 64
+    "minutes": 13,
+    "order": 65
   },
   {
     "id": "09-Agent与Harness工程/04-工具权限与安全边界.md",
@@ -2820,7 +2939,7 @@
       }
     ],
     "minutes": 18,
-    "order": 65
+    "order": 66
   },
   {
     "id": "09-Agent与Harness工程/05-SkillSubAgent与多Agent分工.md",
@@ -2923,7 +3042,7 @@
       }
     ],
     "minutes": 14,
-    "order": 66
+    "order": 67
   },
   {
     "id": "09-Agent与Harness工程/06-从真实工作到AgentOS能力资产.md",
@@ -3026,7 +3145,7 @@
       }
     ],
     "minutes": 22,
-    "order": 67
+    "order": 68
   },
   {
     "id": "09-Agent与Harness工程/07-Eval可观测性与持续改进.md",
@@ -3113,7 +3232,7 @@
       }
     ],
     "minutes": 23,
-    "order": 68
+    "order": 69
   },
   {
     "id": "09-Agent与Harness工程/08-设计一个最小Harness.md",
@@ -3236,6 +3355,6 @@
       }
     ],
     "minutes": 13,
-    "order": 69
+    "order": 70
   }
 ]
