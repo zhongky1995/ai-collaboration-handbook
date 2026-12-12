@@ -289,3 +289,59 @@ button, summary { cursor: pointer; }
   body { background: white; }
   .markdown-body { font-size: 12pt; }
 }
+
+/* Short, optional exercises embedded in the reading column. */
+.primer { font-size: .94em; container-type: inline-size; }
+.primer [hidden] { display: none; }
+.primer-head, .primer .claim-fields > div, .primer .query-picker {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 6px;
+}
+.primer-head { justify-content: space-between; margin-bottom: 14px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+.primer-head button { background: none; border: 0; padding: 8px; color: var(--accent); font-size: .9em; }
+.primer-note { padding: 13px 15px; margin: 12px 0; border-radius: 8px; background: var(--teal-50); color: var(--accent-strong); }
+.primer-note:last-child { margin-bottom: 0; }
+.primer mark { background: #ffebc6; color: #743b09; border-radius: 4px; padding: 1px 3px; }
+.primer .primer-tabs { gap: 6px; }
+.primer-tabs label, .claim-fields button {
+  border-radius: 7px; border: 1px solid var(--line); background: white; padding: 8px 12px; min-height: 42px;
+}
+.primer-tabs label:has(:checked) { border-color: var(--accent); background: var(--teal-50); }
+.primer .claim-fields, .primer .memory-list, .primer .guess-list { display: grid; gap: 5px; align-content: start; }
+.claim-fields > div > span { min-width: 4.5em; font-size: .93em; }
+.claim-fields button[aria-pressed=true] { background: #fff3e2; border-color: #b54708; color: #933900; }
+.claim-fields button[aria-pressed=true]::before { content: "✓ "; }
+.claim-fields button[data-verdict=keep] { border-color: var(--accent); background: var(--teal-50); color: var(--accent); }
+.claim-fields button[data-verdict=remove] { border-color: var(--warning-700); background: var(--warning-50); color: var(--warning-700); text-decoration: line-through; }
+.primer-reasons, .primer-caption, .primer details, .memory-list small { font-size: .89em; line-height: 1.65; }
+.primer-reasons > div + div { margin-top: 8px; }
+.primer details, .primer-caption { margin-top: 12px; }
+.primer summary { cursor: pointer; color: var(--accent); padding: 6px 0; }
+.primer-columns { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 12px; margin: 12px 0; align-items: start; }
+.primer-sheet { border: 1px solid var(--line); border-radius: 9px; padding: 14px; background: white; }
+.prefix-score { display: grid; grid-template-columns: auto 1fr; gap: 4px; margin-top: 11px; font-size: .94em; font-variant-numeric: tabular-nums; }
+.prefix-score > :nth-child(2) { text-align: right; }
+.prefix-score .training-comparison-bar { grid-column: 1 / -1; overflow: hidden; }
+.prefix-score:not(.winner) .training-comparison-bar > span { background: #99b0a0; }
+.prefix-score.winner { color: var(--accent); font-weight: 650; }
+.primer .memory-list label, .primer .guess-list label { display: flex; align-items: start; padding: 7px; border-radius: 6px; gap: 8px; }
+.primer input[type=checkbox] { width: 17px; height: 17px; flex-shrink: 0; }
+.primer .memory-list input, .primer .guess-list input { margin-top: .23em; }
+.memory-list label:has(:checked), .guess-list label:has(:checked) { background: var(--teal-50); }
+.memory-list small, .memory-reply b, .retrieval-hit b { display: block; }
+.memory-list small, .primer-caption { color: #53645c; }
+.memory-reply, .retrieval-hit { margin-top: 9px; padding-top: 9px; border-top: 1px solid var(--line); }
+.memory-reply b, .retrieval-hit b { margin: 4px 0; font-size: .9em; color: var(--accent); font-variant-numeric: tabular-nums; }
+.primer .query-picker { margin: 0 0 12px; }
+.primer .query-picker select { width: auto; max-width: 100%; min-width: 0; }
+.primer [data-search] { margin-top: 14px; }
+.primer [data-search] .query-picker { margin: 6px 0; }
+.primer [data-map] { align-self: center; }
+.direction-map { width: 100%; max-width: 360px; display: block; margin: auto; }
+@container (max-width: 490px) {
+  .primer-columns { grid-template-columns: minmax(0,1fr); }
+  .primer .primer-tabs label, .claim-fields button { padding: 7px; font-size: .92em; }
+  .claim-fields > div > span { flex-basis: 100%; }
+  .primer .claim-fields { gap: 12px; }
+  .primer .query-picker select { font-size: 16px; }
+  .primer .primer-sheet { padding: 11px; }
+}

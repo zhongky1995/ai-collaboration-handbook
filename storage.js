@@ -52,6 +52,25 @@
     return state;
   }
 
+  // Recheck saved results on load without dropping any selections or explanations.
+  function refreshContext(state) {
+    const id = "artifact-context-template-v1";
+    for (const item of [state.artifacts[id], state.drafts[id]]) {
+      if (!item?.criterionResults?.length || !Array.isArray(item.selectedMaterials)) continue;
+      const { results } = window.CourseValidators.validateContext(item.selectedMaterials, item.exclusionReasons);
+      item.criterionResults = results;
+      if (!window.CourseValidators.allPassed(results)) item.status = "needs_revision";
+    }
+    const current = state.drafts[id] || state.artifacts[id];
+    if (current?.status === "needs_revision" && current.criterionResults?.length) {
+      state.milestones.context = {
+        status: "in_progress", artifactId: id,
+        passedCriteria: current.criterionResults.filter(item => item.pass).length,
+        requiredCriteria: current.criterionResults.length
+      };
+    }
+  }
+
   function normalize(candidate) {
     const base = baseState();
     const state = candidate && candidate.schemaVersion === 1 ? candidate : base;
@@ -71,6 +90,7 @@
       const raw = localStorage.getItem(KEY);
       const parsed = raw ? JSON.parse(raw) : null;
       memoryState = normalize(parsed);
+      refreshContext(memoryState);
       if (!raw) save(memoryState);
     } catch (error) {
       lastError = error;

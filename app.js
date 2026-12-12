@@ -347,8 +347,8 @@
         <div class="learning-layout">
           <aside class="learning-track">${C.stageSpine("context", true)}</aside>
           <section class="learning-main">
-            <header class="page-heading"><span class="eyebrow">Context · 使用上一阶段任务卡</span><h1>材料不是越多越好：用 650 单位支持当前判断</h1><p>选择、版本、来源与排除理由共同构成上下文材料包。</p></header>
-            ${taskArtifact(state, false) ? '<section class="notice notice-info"><strong>已复用上一作品</strong><span>目标：为负责人判断是否试行 AI 会议纪要；无需重复录入。</span></section>' : '<section class="notice notice-warning"><strong>缺少上游作品</strong><span>仍可体验预算器，但不会授予核心升级。</span></section>'}
+            <header class="page-heading"><span class="eyebrow">Context · 使用上一阶段任务卡</span><h1>材料不是越多越好：用 650 单位支持当前判断</h1><p>判断是否试行 AI 会议纪要，要能说明当前做法、同事体验、试行限制和负责人看重的标准。写下一项排除理由。</p></header>
+            ${taskArtifact(state, false) ? '<section class="notice notice-info"><strong>已复用上一作品</strong><span>目标：为负责人判断是否试行 AI 会议纪要；无需重复录入。</span></section>' : '<section class="notice notice-warning"><strong>缺少上游作品</strong><span>可以直接用本页的固定案例练习，检查结果会保存在本机。</span></section>'}
             <section class="card mechanism"><h2>最小机制</h2><p>上下文是当前步骤需要的有限工作集。高信号材料必须支持一个具体判断；过期、重复与无关材料会挤占预算。</p></section>
             <form id="context-form" class="card" novalidate>
               <div class="budget-summary" id="budget-summary"><span>上下文预算</span><strong><span id="budget-used">${current.used}</span> / ${D.budget} 单位</strong><div class="budget-meter ${current.used > D.budget ? "over" : ""}" id="budget-meter" style="--budget:${Math.min(100, current.used / D.budget * 100)}%"><span></span></div><small id="budget-status" role="status" aria-live="polite">剩余 ${current.remaining} 单位</small></div>
@@ -356,7 +356,7 @@
               <div class="field exclusion-box" id="exclusion-reason"><label for="exclude-reason">记录至少一项排除理由</label><textarea id="exclude-reason" placeholder="例如：meeting-flow-v1 已被 v2 替代，避免版本冲突。">${C.escapeHtml(existing.exclusionReasons.general || "")}</textarea></div>
               <div class="form-actions"><a class="text-link" href="#/learn/unit/evolution">先看演化阶梯</a><button class="btn-primary" data-primary-cta id="check-context">检查并保存材料选择</button></div>
             </form>
-            ${checked ? C.feedbackPanel(existing.criterionResults) : ""}
+            ${checked ? C.feedbackPanel(current.results) : ""}
           </section>
           <aside class="learning-side">${C.artifactSummary(state.artifacts["artifact-task-card-v1"])}</aside>
         </div>
@@ -370,6 +370,14 @@
   }
 
   function bindContext() {
+    document.getElementById("context-form").addEventListener("input", () => {
+      document.getElementById("feedback-summary")?.remove();
+    });
+    document.querySelectorAll("#feedback-summary a").forEach(link => link.onclick = event => {
+      event.preventDefault();
+      const target = document.getElementById(link.hash.slice(1));
+      target?.querySelector("input,textarea")?.focus();
+    });
     document.querySelectorAll('input[name="context-material"]').forEach((input) => input.addEventListener("change", () => {
       const values = collectContext(); const result = V.validateContext(values.selected, values.reasons);
       document.getElementById("budget-used").textContent = result.used;
@@ -480,10 +488,26 @@
     return `<ol class="directory-article-list">${items.map((item, index) => `<li><a href="${articleHref(item)}"><span>${index + 1}</span><span><strong>${C.escapeHtml(item.title)}</strong><small>约 ${item.minutes} 分钟</small></span></a></li>`).join("")}</ol>`;
   }
 
-  function renderLab(result) {
+  function renderLab() {
     const labArticles = courseSequence("lab");
-    app.innerHTML = C.regularShell("practice", `<main id="main-content" class="container" data-route="lab" data-interaction="lab-decision"><header class="page-heading"><span class="eyebrow">案例与练习 · 完全可选</span><h1>先读案例；想动手时，再做一个小练习</h1><p>这里不会催你交作业，也不会影响核心课阅读。你可以只读案例，也可以把自己的任务带进来试一试。</p></header><section class="secondary-section lab-reading-first"><div class="section-heading-row"><div><h2>${labArticles.length} 个案例实验室</h2><p>案例用于练习输入判断、质量门和人工责任，不把教学演示冒充真实项目。</p></div><a href="#/portfolio">查看已有练习记录</a></div><div class="reference-grid">${articleCards(labArticles)}</div></section><details class="optional-practice" ${result ? "open" : ""}><summary><span><strong>我有一个具体任务，帮我判断从哪里开始</strong><small>可选 · 约 2 分钟</small></span></summary><div class="optional-practice-body"><form id="lab-form"><div class="field"><label for="task-type">任务类型</label><select id="task-type" name="taskType"><option value="research">资料研究简报</option><option value="summary">长文总结</option><option value="meeting">会议纪要</option><option value="ppt">PPT 大纲</option><option value="aigc">AIGC 创作</option><option value="other">其他任务</option></select></div><div class="diagnostic">${[["repeat","是否重复发生？"],["fixed","路径大体固定吗？"],["external","涉及外部工具或发布吗？"]].map(([id,label]) => `<fieldset><legend>${label}</legend><label class="radio-card"><input type="radio" name="${id}" value="yes">是</label><label class="radio-card"><input type="radio" name="${id}" value="no">否</label></fieldset>`).join("")}</div><div class="form-actions"><a class="text-link" href="#/directory">先回去阅读</a><button class="btn-primary" data-primary-cta id="diagnose-task">查看建议</button></div></form>${result ? `<section class="notice notice-success" id="lab-result" tabindex="-1"><strong>${C.escapeHtml(result.title)}</strong><span>${C.escapeHtml(result.body)}</span><small>这只是学习建议，不是必须完成的升级条件。</small></section>` : ""}</div></details></main>`);
-    document.getElementById("diagnose-task").addEventListener("click", (event) => { event.preventDefault(); const fd = new FormData(document.getElementById("lab-form")); const fixed = fd.get("fixed") === "yes"; const external = fd.get("external") === "yes"; const next = external ? { title: "先写六格任务卡，再明确权限与人工门", body: "任务涉及外部工具或发布；先确定目标、材料、输出、边界和验收，再为不可逆动作保留人工确认。" } : fixed ? { title: "先写六格任务卡，再升级成 Workflow", body: "路径大体固定，不必直接上 Agent；先显式化状态、检查点与失败分支。" } : { title: "先用六格任务卡，不需要立刻使用 Agent", body: "先确认目标、材料、输出、边界、验收与人类责任；只有下一步依赖环境反馈时，才设计 Agent Loop。" }; renderLab(next); requestAnimationFrame(() => document.getElementById("lab-result")?.focus()); }); bindCommon();
+    app.innerHTML = C.regularShell("practice", `<main id="main-content" class="container" data-route="lab" data-interaction="lab-decision"><header class="page-heading"><span class="eyebrow">案例与练习 · 完全可选</span><h1>先读案例；想动手时，再做一个小练习</h1><p>这里不会催你交作业，也不会影响核心课阅读。你可以只读案例，也可以把自己的任务带进来试一试。</p></header><section class="secondary-section lab-reading-first"><div class="section-heading-row"><div><h2>${labArticles.length} 个案例实验室</h2><p>案例用于练习输入判断、质量门和人工责任，不把教学演示冒充真实项目。</p></div><a href="#/portfolio">查看已有练习记录</a></div><div class="reference-grid">${articleCards(labArticles)}</div></section><details class="optional-practice"><summary><span><strong>我有一个具体任务，帮我判断从哪里开始</strong><small>可选 · 约 2 分钟</small></span></summary><div class="optional-practice-body"><form id="lab-form"><div class="field"><label for="task-type">任务类型</label><select id="task-type" name="taskType"><option value="research">资料研究简报</option><option value="summary">长文总结</option><option value="meeting">会议纪要</option><option value="ppt">PPT 大纲</option><option value="aigc">AIGC 创作</option><option value="other">其他任务</option></select></div><div class="diagnostic">${[["repeat","是否重复发生？"],["fixed","路径大体固定吗？"],["external","涉及外部工具或发布吗？"]].map(([id,label]) => `<fieldset><legend>${label}</legend><label class="radio-card"><input type="radio" required name="${id}" value="yes">是</label><label class="radio-card"><input type="radio" required name="${id}" value="no">否</label></fieldset>`).join("")}</div><div class="form-actions"><a class="text-link" href="#/directory">先回去阅读</a><button type="submit" class="btn-primary" data-primary-cta id="diagnose-task">查看建议</button></div></form><div id="lab-feedback"></div></div></details></main>`);
+    const form = document.getElementById("lab-form");
+    const feedback = document.getElementById("lab-feedback");
+    function diagnose() {
+      const next = V.diagnoseTask(Object.fromEntries(new FormData(form)));
+      feedback.innerHTML = next ? `<section class="notice notice-success" id="lab-result" role="status" tabindex="-1">
+        <strong>${C.escapeHtml(next.title)}</strong><span>${C.escapeHtml(next.body)}</span>
+        <small>试着只改一个选项，比较建议有何变化。</small></section>` : "";
+    }
+    form.addEventListener("submit", event => {
+      event.preventDefault();
+      diagnose();
+      document.getElementById("lab-result")?.focus();
+    });
+    form.addEventListener("change", () => {
+      if (feedback.firstElementChild) diagnose();
+    });
+    bindCommon();
   }
 
   function renderReference() {
@@ -588,8 +612,8 @@
       }
       if (/^\s*\|/.test(line)) { closeList(); table.push(line); continue; }
       flushTable();
-      const experiment = line.match(/^<!-- (CAUSAL-WINDOW|TRAINING-COMPARISON|SAMPLING-COMPARISON) -->$/);
-      if (experiment) {
+      const experiment = line.match(/^<!-- ([A-Z-]+) -->$/);
+      if (experiment && Object.hasOwn(window.CourseExperiments, experiment[1])) {
         closeList();
         out.push(`<div class="training-comparison" data-experiment="${experiment[1]}"></div>`);
         continue;
@@ -655,7 +679,9 @@
     const nextLinks = `<nav class="reader-next" aria-label="上一节和下一节">${previous ? `<a href="${articleHref(previous)}"><span>上一节</span><strong>${C.escapeHtml(previous.title)}</strong></a>` : '<span class="reader-next-empty">这是本层第一节</span>'}${next ? `<a class="next" href="${articleHref(next)}"><span>下一节</span><strong>${C.escapeHtml(next.title)}</strong></a>` : '<a class="next" href="#/directory"><span>本层读完后</span><strong>回到三层学习路线</strong></a>'}</nav>`;
     const backLabel = ["core", "advanced"].includes(article.layer) ? "学习路线" : article.layer === "orientation" ? "学习首页" : article.mode === "lab" ? "案例实验室" : "按需资料";
     app.innerHTML = C.regularShell(active, `<main id="main-content" class="reader-container" data-route="reader"><article class="reader-article"><header class="reader-heading"><span class="reader-kicker">${C.escapeHtml(readerKicker)} <span aria-hidden="true">·</span> 约 ${article.minutes} 分钟</span><h1>${C.escapeHtml(article.title)}</h1></header><div class="markdown-body" id="reading-body">${renderMarkdown(parts.reading, article.path)}</div>${practice}${readingIndex >= 0 ? nextLinks : ""}</article><aside class="reader-side" aria-label="本篇内容"><h2>本篇内容</h2><nav class="course-article-outline" aria-label="文章大纲"></nav><div class="course-outline-links"><a href="${backHref}">← 返回${backLabel}</a><a href="#/reference">查找一个概念 ↗</a>${parts.practice ? '<a href="#reading-practice-note" data-open-practice>文末有可选练习</a>' : ""}</div></aside></main>`);
-    C.mountReadingExperiments(document.getElementById("reading-body"));
+    for (const el of document.querySelectorAll("#reading-body [data-experiment]")) {
+      window.CourseExperiments[el.dataset.experiment](el);
+    }
     const headings = [...document.querySelectorAll("#reading-body h2, #reading-body h3")];
     headings.forEach((heading, index) => { heading.id = `reading-section-${index + 1}`; });
     document.querySelector(".course-article-outline").innerHTML = headings.map((heading) => `<a href="#${heading.id}" data-outline-target="${heading.id}" class="${heading.tagName === "H3" ? "is-subsection" : ""}">${C.escapeHtml(heading.textContent)}</a>`).join("");
@@ -671,7 +697,7 @@
     },
     {
       id: "artifact-context-template-v1", stage: "Context", title: "Context 材料包", route: "#/learn/stage/context", nextUse: "作为 Workflow 的受控输入",
-      criteria: [["budget", "材料总量在预算内"], ["version", "没有混用被替代版本"], ["decision-evidence", "包含支持当前决定的材料"], ["signal", "没有低信号材料挤占预算"], ["exclusion-reason", "排除理由可解释"]]
+      criteria: [["budget", "材料总量在预算内"], ["version", "使用当前会议流程 v2，排除旧流程"], ["decision-evidence", "决策标准、反馈和试行约束齐全"], ["signal", "没有低信号材料挤占预算"], ["exclusion-reason", "排除理由可解释"]]
     },
     {
       id: "artifact-workflow-v1", stage: "Workflow", title: "Workflow", route: "#/learn/stage/workflow", nextUse: "判断动态分支是否需要 Agent Loop",
@@ -838,7 +864,7 @@
     else if (current === "/learn/stage/harness") renderHarness(false);
     else if (current === "/learn/unit/eval") renderEval(false);
     else if (current === "/learn/stage/asset") renderAsset(false);
-    else if (current === "/lab") renderLab(null);
+    else if (current === "/lab") renderLab();
     else if (current === "/reference") renderReference();
     else if (current === "/portfolio") renderPortfolio();
     else if (current.startsWith("/read/")) renderReader(current.slice("/read/".length));

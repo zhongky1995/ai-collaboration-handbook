@@ -25,21 +25,49 @@
     const data = window.COURSE_DATA;
     const chosen = data.materials.filter((item) => selectedIds.includes(item.id));
     const used = chosen.reduce((sum, item) => sum + item.units, 0);
-    const conflict = selectedIds.includes("meeting-flow-v1") && selectedIds.includes("meeting-flow-v2");
-    const hasDecisionEvidence = selectedIds.includes("decision-criteria-v1");
+    const current = selectedIds.includes("meeting-flow-v2");
+    const expired = selectedIds.includes("meeting-flow-v1");
+    const validVersion = current && !expired;
+    const missing = [
+      ["decision-criteria-v1", "负责人决策标准规定了要核对哪些指标"],
+      ["colleague-feedback-a", "同事反馈摘录提供了现有流程的使用体验"],
+      ["pilot-constraints-v1", "试行约束 v1 规定不得自动发布，敏感内容需人工确认"]
+    ].filter(([id]) => !selectedIds.includes(id));
     const lowSignal = selectedIds.some((id) => ["duplicate-feedback", "visual-style-guide"].includes(id));
     const reasonCount = Object.values(exclusionReasons || {}).filter((value) => String(value || "").trim()).length;
     return {
       used,
       remaining: data.budget - used,
       results: [
-        result("budget", used > 0 && used <= data.budget, "材料总量在 650 单位预算内", used === 0 ? "先选材料。" : "删除低信号、重复或与本轮判断无关的材料。", "deterministic", "context-materials"),
-        result("version", !conflict, "没有混用新旧流程版本", "保留 v2，排除已过期的 v1，并记录排除理由。", "deterministic", "context-materials"),
-        result("decision-evidence", hasDecisionEvidence, "已包含负责人决策标准", "补入“负责人决策标准”，否则无法判断简报是否支持决策。", "bounded_case", "context-materials"),
-        result("signal", !lowSignal, "未把重复或无关材料挤入预算", "排除重复反馈与视觉指南，把预算留给当前判断。", "bounded_case", "context-materials"),
-        result("exclusion-reason", reasonCount >= 1, "已记录至少一项排除理由", "为一项未选择材料写下为什么不进入当前上下文。", "human_verification", "exclusion-reason")
+        result("budget", used > 0 && used <= data.budget, !used ? "还没有选择材料" : used > data.budget ? "材料超过预算" : "材料总量在预算内", used === 0 ? "先选材料。" : "先移除过期、重复或无关材料。", "deterministic", "context-materials"),
+        result("version", validVersion, validVersion ? "已采用当前会议流程 v2" : expired ? (current ? "新旧流程混用" : "只选了过期流程 v1") : "缺少当前会议流程 v2", "用当前会议流程 v2 核对今天的做法。旧流程 v1 已被替代，请将它移出材料包。", "bounded_case", "context-materials"),
+        result("decision-evidence", !missing.length, missing.length ? "判断是否试行还缺材料" : "已包含决策标准、同事反馈和试行约束", missing.map(([,note]) => note + "。").join(""), "bounded_case", "context-materials"),
+        result("signal", !lowSignal, lowSignal ? "包含重复或无关材料" : "没有重复或无关材料", "排除重复反馈与视觉指南，把预算留给当前判断。", "bounded_case", "context-materials"),
+        result("exclusion-reason", reasonCount >= 1, reasonCount ? "已记录至少一项排除理由" : "缺少排除理由", "选一项未纳入的材料，写下排除原因。", "human_verification", "exclusion-reason")
       ]
     };
+  }
+
+  function diagnoseTask({ taskType, repeat, fixed, external }) {
+    const example = {
+      research: "逐条标注简报中每个结论的来源。",
+      summary: "对照长文原句，保留条件和例外。",
+      meeting: "把建议和决定分开，缺失的负责人标为待确认。",
+      ppt: "让每一页都能回答听众关心的一个问题。",
+      aigc: "按投放尺寸检查裁切和文字可读性。",
+      other: "先写出一条能从结果直接检查的验收条件。"
+    }[taskType];
+    if (!example || ![repeat, fixed, external].every(answer => ["yes", "no"].includes(answer))) return null;
+    const repeated = repeat === "yes";
+    const stable = fixed === "yes";
+    const title = !repeated ? "一次性任务，先用一张任务卡" :
+      stable ? "重复且步骤固定，先用模板，再按需整理成 Workflow" : "重复但路径会变，先记录选择下一步的依据";
+    const action = !repeated ?
+      (stable ? "按已知步骤完成这一次，暂时不用搭流程。" : "先让人判断每个岔路口，记录哪条信息改变了下一步。") :
+      stable ? "把相同字段留在模板里。若还需多步核对或交接，就写下顺序和出错时的处理方式。" :
+        "先用几次真实案例验证。只有需要根据反馈选动作、能验收且风险可控时，再考虑 Agent。";
+    const boundary = external === "yes" ? "先确认工具权限和可用数据，对外发送前交给人确认。" : "先在现有材料内试做并复核。";
+    return { title, body: action + example + boundary };
   }
 
   function validatePermissions(values) {
@@ -54,6 +82,7 @@
   window.CourseValidators = {
     validateTaskCard,
     validateContext,
+    diagnoseTask,
     validatePermissions,
     allPassed(results) { return results.every((item) => !item.required || item.pass); }
   };
