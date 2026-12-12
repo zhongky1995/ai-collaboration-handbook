@@ -346,6 +346,14 @@ button, summary { cursor: pointer; }
   .primer .primer-sheet { padding: 11px; }
 }
 
+/* Use the same target offset for search, workbook links and the outline. */
+.reader-article .reading-hit, #reading-body h2, #reading-body h3 { scroll-margin-top: 96px; }
+.reader-article .reading-hit { background-color: #fff0be; outline: 3px solid #fff0be; }
+.suggestions { display:flex; flex-wrap:wrap; gap:8px; margin:12px 0; }
+.suggestions button { font:inherit; font-size:14px; padding:10px 12px; color:var(--accent); background:var(--teal-50); border:1px solid var(--line); border-radius:7px; cursor:pointer; }
+.suggestions button:hover { border-color:var(--accent); }
+@media print { .reader-article .reading-hit { outline:none; background:none; } }
+
 /* Work through one change without leaving the lesson. */
 .work-tools { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin:10px 0; }
 .work-tools [data-count] { color:var(--accent); font-variant-numeric:tabular-nums; }
@@ -398,3 +406,13 @@ button, summary { cursor: pointer; }
   .task-options small { position:absolute; width:1px; height:1px; clip-path:inset(50%); overflow:hidden; }
   .task-delta-detail { display:block; margin-bottom:4px; }
 }
+
+.template-card { background:var(--teal-50); border-radius:10px; padding:16px; margin-block:18px; }
+.template-tools { display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:12px; }
+.template-tools button { padding:8px 15px; min-height:42px; font-size:14px; }
+.template-tools span,.template-card summary { font-size:14px; color:var(--accent); }
+.template-card summary { cursor:pointer; padding-block:10px; }
+.markdown-body .template-card pre { margin:0; padding:12px; background:var(--paper,#fcfbf7); }
+.template-card .table-scroll { max-width:100%; overflow:auto; background:#fff; }
+.template-card th,.template-card td { min-width:7em; }
+@media print { .template-tools, .template-card details { display:none; } }

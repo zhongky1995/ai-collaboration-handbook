@@ -23,7 +23,7 @@
 
   function analyticsArticle(hash) {
     if (!hash.startsWith("#/read/")) return null;
-    try { return articleByPath(decodeURIComponent(hash.slice("#/read/".length))); } catch (_) { return null; }
+    try { return articleByPath(decodeURIComponent(hash.slice("#/read/".length).split("?")[0])); } catch (_) { return null; }
   }
 
   function trackSearch(queryLength, resultCount, surface) {
@@ -103,7 +103,7 @@
   }
 
   function route() {
-    const raw = window.location.hash.replace(/^#/, "") || "/home";
+    const raw = window.location.hash.split("?")[0].replace(/^#/, "") || "/home";
     return raw.startsWith("/") ? raw : `/${raw}`;
   }
 
@@ -512,21 +512,57 @@
     bindCommon();
   }
 
+  let courseIndex;
+  function searchIndex() {
+    if (!courseIndex) courseIndex = createReaderSearch(visibleArticles(), item => {
+      const { reading, practice } = splitArticleBody(item.body);
+      return {
+        id: item.unitId, title: item.title, aliases: [item.moduleTitle || ""],
+        html: renderMarkdown(reading, item.path) +
+          (practice ? `<details class="reading-practice">${renderMarkdown(practice, item.path)}</details>` : "")
+      };
+    }, [
+      ["C-09", [/会议|纪要|行动项|负责人|分工/, /没定|没说|没写|未定|不确定|没明确|待确认|乱写|没确定|没提|没指定|编造|没安排/], "一句原话，拆出两行"],
+      ["C-11", [/事实核查|核实|查证|真假|靠不靠谱|可信吗/], "先排核查优先级"],
+      ["R-07", [/忘记|忘了|记不住|记得我|记忆|记性|新对话/], "开一个新对话"],
+      ["R-07", [/很慢|太慢|速度慢|等很久/], "等一会儿"],
+      ["C-02", [/幻觉|瞎编|乱编|编造|胡说|一本正经/], "为什么会出现流畅"],
+      ["C-04", [/提示词|怎么提问|怎么问|任务卡/], "六格任务卡"],
+      ["R-01", [/语义搜索|向量检索|embedding|rag/], "语义"],
+      ["C-15", [/要不要用agent|什么时候用agent|智能体/], "Agent"]
+    ]);
+    return courseIndex;
+  }
+  function resultHref(hit) {
+    return articleHref(hit.item) + (hit.at ? "?at=" + hit.at : "");
+  }
+  const suggestions = ["会议没定负责人怎么办", "AI 为什么会忘记", "事实核查", "任务卡", "Agent"];
+  function searchTips(empty) {
+    return `<div class="course-search-empty">${empty ? '没找到相关内容，试试更短的词或<a href="#/directory">查看学习路线</a>。' : '输入问题或概念，也可以试试'}<div class="suggestions">${suggestions.map(q=>`<button type="button" data-query="${q}">${q}</button>`).join("")}</div></div>`;
+  }
+
   function renderReference() {
     const articles = visibleArticles();
     const initial = articles.slice(0, 80);
     app.innerHTML = C.regularShell("reference", `<main id="main-content" class="container" data-route="reference"><header class="page-heading"><span class="eyebrow">按需资料 · 课程内搜索</span><h1>遇到不懂的概念，再来这里查</h1><p>这里只检索三层课程中经过筛选的 ${articles.length} 个正式单元，历史材料不会混入当前学习路线。</p></header><div class="search-tools"><label><span class="sr-only">搜索课程内容</span><input type="search" id="reference-search" placeholder="搜索上下文、Workflow、Agent、Harness、RAG"></label><button class="btn-secondary" id="clear-search">清空</button></div><div class="filter-row" role="group" aria-label="内容类型筛选">${[["all","全部"],["learn","课程"],["lab","案例"],["reference","参考"],["portfolio","工作簿"]].map(([id,label]) => `<button class="filter-button" data-mode-filter="${id}" aria-pressed="${id === "all" ? "true" : "false"}">${label}</button>`).join("")}</div><p class="muted" id="search-summary" role="status">显示全部 ${initial.length} 条内容</p><div class="reference-grid" id="reference-results">${articleCards(initial)}</div></main>`);
     let mode = "all";
-    const applySearch = () => { const q = document.getElementById("reference-search").value.trim().toLowerCase(); const filtered = articles.filter((item) => (mode === "all" || item.mode === mode) && (!q || `${item.title} ${item.body} ${item.moduleTitle}`.toLowerCase().includes(q))).slice(0, 80); document.getElementById("reference-results").innerHTML = articleCards(filtered); document.getElementById("search-summary").textContent = `找到 ${filtered.length} 条 · ${{ all: "全部内容", learn: "课程", lab: "案例", reference: "参考", portfolio: "工作簿" }[mode]}`; trackSearch(document.getElementById("reference-search").value.trim().length, filtered.length, "reference"); };
+    const applySearch = () => {
+      const q = document.getElementById("reference-search").value.trim();
+      const hits = q ? searchIndex().find(q) : articles.map(item=>({item}));
+      const filtered = hits.filter(({item})=>mode==="all" || item.mode===mode);
+      document.getElementById("reference-results").innerHTML = articleCards(filtered.map(hit=>hit.item), filtered);
+      document.getElementById("search-summary").textContent = `找到 ${filtered.length} 条 · ${{ all: "全部内容", learn: "课程", lab: "案例", reference: "参考", portfolio: "工作簿" }[mode]}`;
+      trackSearch(q.length,filtered.length,"reference");
+    };
     document.getElementById("reference-search").addEventListener("input", applySearch);
     document.getElementById("clear-search").addEventListener("click", () => { document.getElementById("reference-search").value = ""; applySearch(); });
     document.querySelectorAll("[data-mode-filter]").forEach((button) => button.addEventListener("click", () => { mode = button.dataset.modeFilter; document.querySelectorAll("[data-mode-filter]").forEach((item) => item.setAttribute("aria-pressed", String(item === button))); applySearch(); }));
     bindCommon();
   }
 
-  function articleCards(items) {
+  function articleCards(items, hits = []) {
     const labels = { orientation: "课程入口", core: "核心课", advanced: "进阶课", lab: "案例实验室", reference: "参考资料", workbook: "工作簿" };
-    return items.length ? items.map((item) => `<article class="reference-card"><span class="eyebrow">${C.escapeHtml(labels[item.layer] || item.mode)} · ${C.escapeHtml(item.courseModuleTitle || item.moduleTitle)}</span><h2>${C.escapeHtml(item.title)}</h2><p>${C.escapeHtml(item.excerpt)}</p><div class="reference-meta"><span class="feedback-kind">${item.layer === "core" ? `核心第 ${item.courseOrder} 节` : item.layer === "advanced" ? `进阶第 ${item.courseOrder} 节` : "按需阅读"}</span><span class="feedback-kind">约 ${item.minutes} 分钟</span></div><a href="#/read/${encodeURIComponent(item.path)}">打开阅读</a></article>`).join("") : '<section class="notice"><strong>没有找到完全匹配的内容</strong><span>可以清空筛选，或回到学习路线继续阅读。</span><a href="#/directory">查看学习路线</a></section>';
+    return items.length ? items.map((item, i) => `<article class="reference-card"><span class="eyebrow">${C.escapeHtml(labels[item.layer] || item.mode)} · ${C.escapeHtml(item.courseModuleTitle || item.moduleTitle)}</span><h2>${C.escapeHtml(item.title)}</h2><p>${C.escapeHtml(hits[i]?.snippet || item.excerpt)}</p><div class="reference-meta"><span class="feedback-kind">${item.layer === "core" ? `核心第 ${item.courseOrder} 节` : item.layer === "advanced" ? `进阶第 ${item.courseOrder} 节` : "按需阅读"}</span><span class="feedback-kind">约 ${item.minutes} 分钟</span></div><a href="${hits[i] ? resultHref(hits[i]) : articleHref(item)}">${hits[i]?.practice ? "查看练习" : "打开阅读"}</a></article>`).join("") : '<section class="notice"><strong>没有找到完全匹配的内容</strong><span>可以清空筛选，或回到学习路线继续阅读。</span><a href="#/directory">查看学习路线</a></section>';
   }
 
   function markdownHref(href, currentPath) {
@@ -545,7 +581,8 @@
       if (segment === "..") parts.pop();
       else parts.push(segment);
     }
-    return `#/read/${encodeURIComponent(parts.join("/"))}`;
+    const topic = value.split("#")[1];
+    return `#/read/${encodeURIComponent(parts.join("/"))}` + (topic ? "?topic=" + encodeURIComponent(topic) : "");
   }
 
   function renderMarkdown(markdown, currentPath) {
@@ -650,6 +687,46 @@
     });
   }
 
+  function prepareWorkbook(path) {
+    for (const code of document.querySelectorAll("#reading-body pre > code")) {
+      const raw = code.textContent;
+      const pre = code.parentElement;
+      const box = document.createElement("div");
+      box.className = "template-card";
+      pre.before(box);
+      box.innerHTML = '<div class="template-tools"><button type="button" class="btn-secondary">复制这张卡</button><span role="status"></span></div>';
+      if (raw.includes("|---")) {
+        const preview = document.createElement("div");
+        preview.dataset.templatePreview = "";
+        preview.innerHTML = renderMarkdown(raw, path);
+        for (const table of preview.querySelectorAll(".table-scroll")) table.tabIndex = 0;
+        const source = document.createElement("details");
+        source.innerHTML = "<summary>查看可复制原文</summary>";
+        source.append(pre);
+        box.append(preview,source);
+      } else {
+        box.append(pre);
+      }
+      box.querySelector("button").addEventListener("click", async () => {
+        const status = box.querySelector("[role=status]");
+        try {
+          await navigator.clipboard.writeText(raw);
+          status.textContent = "已复制，可粘贴到文档中";
+        } catch {
+          const details = pre.closest("details");
+          if (details) details.open = true;
+          const range = document.createRange();
+          range.selectNodeContents(code);
+          const selection = window.getSelection();
+          selection.removeAllRanges();
+          selection.addRange(range);
+          status.textContent = "已选中原文，请手动复制";
+          pre.scrollIntoView({block:"nearest"});
+        }
+      });
+    }
+  }
+
   function renderReader(encodedPath) {
     let articlePath = ""; try { articlePath = decodeURIComponent(encodedPath || ""); } catch (_) { articlePath = encodedPath || ""; }
     const articles = window.LEARNING_ARTICLES || []; const article = articles.find((item) => item.path === articlePath);
@@ -681,6 +758,7 @@
     const nextLinks = `<nav class="reader-next" aria-label="上一节和下一节">${previous ? `<a href="${articleHref(previous)}"><span>上一节</span><strong>${C.escapeHtml(previous.title)}</strong></a>` : '<span class="reader-next-empty">这是本层第一节</span>'}${next ? `<a class="next" href="${articleHref(next)}"><span>下一节</span><strong>${C.escapeHtml(next.title)}</strong></a>` : '<a class="next" href="#/directory"><span>本层读完后</span><strong>回到三层学习路线</strong></a>'}</nav>`;
     const backLabel = ["core", "advanced"].includes(article.layer) ? "学习路线" : article.layer === "orientation" ? "学习首页" : article.mode === "lab" ? "案例实验室" : "按需资料";
     app.innerHTML = C.regularShell(active, `<main id="main-content" class="reader-container" data-route="reader"><article class="reader-article"><header class="reader-heading"><span class="reader-kicker">${C.escapeHtml(readerKicker)} <span aria-hidden="true">·</span> 约 ${article.minutes} 分钟</span><h1>${C.escapeHtml(article.title)}</h1></header><div class="markdown-body" id="reading-body">${renderMarkdown(parts.reading, article.path)}</div>${practice}${readingIndex >= 0 ? nextLinks : ""}</article><aside class="reader-side" aria-label="本篇内容"><h2>本篇内容</h2><nav class="course-article-outline" aria-label="文章大纲"></nav><div class="course-outline-links"><a href="${backHref}">← 返回${backLabel}</a><a href="#/reference">查找一个概念 ↗</a>${parts.practice ? '<a href="#reading-practice-note" data-open-practice>文末有可选练习</a>' : ""}</div></aside></main>`);
+    if (article.layer === "workbook") prepareWorkbook(article.path);
     for (const el of document.querySelectorAll("#reading-body [data-experiment]")) {
       window.CourseExperiments[el.dataset.experiment](el);
     }
@@ -816,11 +894,21 @@
     function search() {
       const query = input.value.trim().toLowerCase();
       const labels = { core: "核心课", advanced: "进阶课", reference: "参考资料", lab: "案例", orientation: "课程导读", workbook: "工作簿" };
-      const matches = query ? visibleArticles().map((item) => ({ item, score: (item.title.toLowerCase().includes(query) ? 20 : 0) + (item.body.toLowerCase().includes(query) ? 1 : 0) })).filter((hit) => hit.score > 0).sort((a, b) => b.score - a.score) : [];
-      trackSearch(input.value.trim().length, matches.length, "course-dialog");
+      const matches = query ? searchIndex().find(query) : [];
+      trackSearch(query.length,matches.length,"course-dialog");
       dialog.querySelector(".course-search-status").textContent = query ? `找到 ${matches.length} 篇相关内容` : `搜索全部 ${visibleArticles().length} 篇课程、参考和案例`;
-      dialog.querySelector(".course-search-results").innerHTML = query ? matches.length ? matches.map(({ item }) => `<a href="${articleHref(item)}"><small>${labels[item.layer] || "课程"}</small><strong>${C.escapeHtml(item.title)}</strong><p>${C.escapeHtml(item.excerpt)}</p></a>`).join("") : '<p class="course-search-empty">没有找到相关内容。试试更短的关键词，或<a href="#/directory">查看学习路线</a>。</p>' : '<p class="course-search-empty">试试：上下文、事实核查、Workflow、Agent、Harness…<br>也可以输入你正在思考的问题。</p>';
+      const results = dialog.querySelector(".course-search-results");
+      results.innerHTML = matches.length ? matches.map(hit => {
+        const {item, heading, practice, snippet} = hit;
+        const context = [labels[item.layer], practice && "可选练习", heading].filter(Boolean).join(" · ");
+        return `<a href="${resultHref(hit)}"><small>${C.escapeHtml(context)}</small><strong>${C.escapeHtml(item.title)}</strong><p>${C.escapeHtml(snippet)}</p></a>`;
+      }).join("") : searchTips(!!query);
+      results.scrollTop=0;
     }
+    dialog?.addEventListener("click", event=>{
+      const btn = event.target.closest("[data-query]");
+      if(btn){input.value=btn.dataset.query;input.focus();search();}
+    });
     function openSearch(trigger) {
       searchTrigger = trigger; closeMenu(false);
       if (!dialog.open) { dialog.showModal(); analytics.event("search-open"); }
@@ -850,6 +938,29 @@
   }
 
   function formatTask(f) { return `目标对象：${f.goalAudience}\n用途：${f.goalUse}\n材料：${f.materials.join("、")}\n输出：${f.outputShape}\n边界：${f.boundaries || ""}\n验收：\n- ${f.acceptanceCriteria.filter(Boolean).join("\n- ")}\n人类责任：${f.humanResponsibility}`; }
+
+  function jumpToResult() {
+    const params = new URLSearchParams(location.hash.split("?")[1]);
+    const article = document.querySelector(".reader-article");
+    if (!article) return;
+    if (params.get("at")) {
+      // Match the same body and practice blocks used by the index, excluding the header and footer.
+      searchIndex().jump(article, params.get("at"));
+    } else if (params.get("topic")) {
+      const topics = {
+        "case-brief":"给纪要定任务", "case-rows":"一句原话，拆出两行",
+        "case-check":"会后有了新证据", "case-flow":"每周都整理纪要",
+        "card-05":"05 · 事实核查记录", "card-06":"06 · 最小 Workflow"
+      };
+      const prefix = topics[params.get("topic")];
+      const target = [...article.querySelectorAll("#reading-body h2")].find(h=>prefix && h.textContent.startsWith(prefix));
+      if (target) {
+        target.tabIndex=-1;
+        target.focus({preventScroll:true});
+        target.scrollIntoView({block:"start", behavior:"instant"});
+      }
+    }
+  }
 
   function render() {
     clearTimeout(analyticsSearchTimer);
@@ -881,6 +992,7 @@
     requestAnimationFrame(() => {
       window.scrollTo({ top: position, left: 0, behavior: "auto" });
       const main = document.getElementById("main-content"); main?.setAttribute("tabindex", "-1"); main?.focus({ preventScroll: true });
+      jumpToResult();
       restoringPosition = false;
     });
   }
@@ -892,6 +1004,7 @@
     const link = event.target.closest("a");
     if (!link) return;
     if (link.closest(".course-search-results") || (link.closest("#reference-results") && document.getElementById("reference-search").value.trim())) {
+      if (link.hash === location.hash) jumpToResult();
       const article = analyticsArticle(link.hash);
       if (article) analytics.event("search-result-click", { article: article.unitId });
     }

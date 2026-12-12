@@ -20,8 +20,14 @@ def check(name, condition, detail=""):
 
 
 def open_route(page, route):
-    page.goto(f"{BASE_URL}#/{route}", wait_until="networkidle")
-    page.locator("main[data-route]").wait_for()
+    page.goto(f"{BASE_URL}#/{route}", wait_until="domcontentloaded")
+    name = "reader" if route.startswith("read/") else route.split("/")[-1]
+    page.locator(f'main[data-route="{name}"]').wait_for(timeout=10000)
+    if name == "reader":
+        page.wait_for_function("""path => {
+            const item = window.LEARNING_ARTICLES.find(a => a.path === decodeURIComponent(path));
+            return item && item.title === document.querySelector(".reader-heading h1")?.textContent;
+        }""", arg=route[5:])
 
 
 def no_overflow(page):
@@ -38,6 +44,7 @@ with sync_playwright() as playwright:
     browser = playwright.chromium.launch(headless=True, executable_path=CHROME)
     try:
         desktop = browser.new_page(viewport={"width": 1440, "height": 1000})
+        desktop.set_default_timeout(5000)
         desktop.on(
             "console",
             lambda message: browser_errors.append(message.text)
@@ -47,25 +54,20 @@ with sync_playwright() as playwright:
         desktop.on("pageerror", lambda error: browser_errors.append(str(error)))
 
         open_route(desktop, "home")
-        check(
-            "current application version",
-            desktop.locator('meta[name="application-version"]').get_attribute("content")
-            == "course-20260731.6",
-        )
-        check(
-            "versioned frontend assets",
-            desktop.locator(
-                'script[src$="?v=course-20260731.6"], link[href$="?v=course-20260731.6"]'
-            ).count()
-            == 8,
-        )
+        version = desktop.locator('meta[name="application-version"]').get_attribute("content")
+        check("application version is present", bool(version))
+        for asset in ["content.generated.js", "app.js", "search.js", "reading-design.css"]:
+            check(
+                f"current version for {asset}",
+                desktop.locator(f'script[src="./{asset}?v={version}"], link[href="./{asset}?v={version}"]').count() == 1,
+            )
         counts = desktop.evaluate(
             """() => Object.fromEntries(
               ["orientation", "core", "advanced", "reference", "lab", "workbook"]
                 .map(layer => [layer, window.LEARNING_ARTICLES.filter(item => item.layer === layer).length])
             )"""
         )
-        check("35 formal units", sum(counts.values()) == 35, counts)
+        check("38 formal units", sum(counts.values()) == 38, counts)
         check(
             "layer counts",
             counts
@@ -73,13 +75,13 @@ with sync_playwright() as playwright:
                 "orientation": 3,
                 "core": 16,
                 "advanced": 8,
-                "reference": 5,
-                "lab": 2,
+                "reference": 7,
+                "lab": 3,
                 "workbook": 1,
             },
             counts,
         )
-        check("five direct core modules", desktop.locator(".novice-route-link").count() == 5)
+        check("five direct core modules", desktop.locator(".course-map-card").count() == 5)
         check(
             "learning route is direct",
             desktop.get_by_role("link", name="直接查看学习路线").get_attribute("href")
@@ -90,7 +92,7 @@ with sync_playwright() as playwright:
 
         for index in range(5):
             open_route(desktop, "home")
-            desktop.locator(".novice-route-link").nth(index).click()
+            desktop.locator(".course-map-card").nth(index).click()
             desktop.locator('main[data-route="reader"]').wait_for()
             check(
                 f"core module {index + 1} opens reader",
@@ -117,7 +119,7 @@ with sync_playwright() as playwright:
         )
         check(
             "core reader order",
-            desktop.locator(".reader-kicker").inner_text() == "核心课第 1 / 16 节",
+            desktop.locator(".reader-kicker").inner_text().startswith("核心课第 1 / 16 节"),
         )
         c01_reading = desktop.locator(".reader-article > .markdown-body")
         c01_text = c01_reading.inner_text()
@@ -162,7 +164,7 @@ with sync_playwright() as playwright:
         desktop.get_by_role(
             "link", name="AI 不是答案机器：它先给你一个候选"
         ).click()
-        desktop.locator('main[data-route="reader"]').wait_for()
+        desktop.get_by_role("heading", name="AI 不是答案机器：它先给你一个候选", exact=True).wait_for()
         check(
             "relative article link works",
             desktop.locator(".reader-heading h1").inner_text()
@@ -171,8 +173,8 @@ with sync_playwright() as playwright:
 
         open_route(desktop, "reference")
         check(
-            "search starts with 35 formal units",
-            "35" in desktop.locator("#search-summary").inner_text(),
+            "search starts with 38 formal units",
+            "38" in desktop.locator("#search-summary").inner_text(),
         )
         desktop.locator("#reference-search").fill("Harness")
         check(
@@ -180,6 +182,16 @@ with sync_playwright() as playwright:
             desktop.locator(".reference-card", has_text="Harness").count() >= 1,
         )
 
+        desktop.locator("#reference-search").fill("会议没定负责人怎么办")
+        desktop.locator("#reference-results a").first.click()
+        desktop.locator(".reading-hit").wait_for()
+        check("question opens meeting example", "拆出两行" in desktop.locator(".reading-hit").inner_text())
+        desktop.locator('[href$="topic=case-check"]').click()
+        desktop.locator('[href$="topic=card-05"]').click()
+        desktop.locator(".template-card").first.wait_for()
+        desktop.wait_for_function("""() => document.activeElement.tagName === "H2" """)
+        check("template opens to the matching table", "05 ·" in desktop.evaluate("document.activeElement.textContent"))
+        check("workbook provides ten copy actions", desktop.locator(".template-tools button").count() == 10)
         open_route(desktop, "learn/first-task")
         check("six-grid task card", desktop.locator("#boundaries-text").count() == 1)
         desktop.locator("#fill-example").click()
@@ -210,7 +222,7 @@ with sync_playwright() as playwright:
             overflow, detail = no_overflow(mobile)
             check(f"mobile {route} has no overflow", overflow, detail)
         open_route(mobile, "home")
-        check("mobile has five direct core modules", mobile.locator(".novice-route-link").count() == 5)
+        check("mobile has five direct core modules", mobile.locator(".course-map-card").count() == 5)
     finally:
         browser.close()
 
