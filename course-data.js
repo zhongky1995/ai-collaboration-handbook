@@ -11,12 +11,12 @@
   ];
 
   const materials = [
-    { id: "meeting-flow-v2", title: "当前会议流程 v2", units: 180, signal: "关键", source: "已核验课程材料", version: "v2", note: "说明现在怎样记录、整理和发布纪要。" },
-    { id: "colleague-feedback-a", title: "同事反馈摘录", units: 120, signal: "关键", source: "课程材料", version: "2026-07", note: "3 条对现有流程的体验反馈。" },
+    { id: "meeting-flow-v2", title: "当前会议流程 v2", units: 180, signal: "关键", source: "已核验课程材料", version: "v2", note: "记录人整理草稿，主持人复核后再发到项目群。" },
+    { id: "colleague-feedback-a", title: "同事反馈摘录", units: 120, signal: "关键", source: "课程材料", version: "2026-07", note: "三条反馈分别提到整理耗时、漏记待办和担心敏感内容外传。" },
     { id: "pilot-constraints-v1", title: "试行约束 v1", units: 160, signal: "关键", source: "已核验课程材料", version: "v1", note: "规定不得自动发布，敏感内容需人工确认。" },
     { id: "decision-criteria-v1", title: "负责人决策标准", units: 130, signal: "关键", source: "已核验课程材料", version: "v1", note: "决策需要效率、准确性、风险三类证据。" },
     { id: "tool-claim-unverified", title: "待核查工具说法", units: 140, signal: "待核查", source: "未核验说法", version: "未知", note: "可能随产品版本变化，不能直接作为结论。" },
-    { id: "meeting-flow-v1", title: "过期会议流程 v1", units: 170, signal: "冲突", source: "历史材料", version: "v1", note: "已被 v2 替代，混用会造成版本冲突。" },
+    { id: "meeting-flow-v1", title: "过期会议流程 v1", units: 170, signal: "冲突", source: "历史材料", version: "v1", note: "旧流程允许记录人整理后直接发群，现已被 v2 替代。" },
     { id: "duplicate-feedback", title: "重复反馈摘录", units: 80, signal: "低信号", source: "课程材料", version: "副本", note: "与同事反馈摘录内容重复。" },
     { id: "visual-style-guide", title: "视觉风格指南", units: 120, signal: "无关", source: "课程材料", version: "v1", note: "与是否试行会议纪要工具的决策无直接关系。" }
   ];

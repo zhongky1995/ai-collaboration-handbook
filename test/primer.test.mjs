@@ -8,16 +8,19 @@ function course(saved) {
     window: {},
     localStorage: { getItem: key => key === "ai-intro-kb-v3-state" ? JSON.stringify(saved) : null, setItem() {} }
   });
-  for (const asset of ["course-data.js","validators.js","storage.js","experiments.js","content.generated.js"]) {
+  for (const asset of ["course-data.js","validators.js","storage.js","experiments.js","components.js","content.generated.js"]) {
     vm.runInContext(fs.readFileSync(new URL("../" + asset, import.meta.url), "utf8"), context);
   }
   return context.window;
 }
 
-test("the four new exercises and the original three each appear once in the intended lesson", () => {
+test("each reading experiment appears once in the intended lesson", () => {
   const { CourseExperiments, LEARNING_ARTICLES } = course();
   const lessons = {
     "C-02": ["CLAIM-CHECK"],
+    "C-04": ["TASK-BUILDER"],
+    "C-05": ["EVIDENCE-BUDGET"],
+    "C-09": ["MINUTES-STATUS"],
     "R-01": ["RETRIEVAL-MAP"],
     "R-06": ["CAUSAL-WINDOW", "TRAINING-COMPARISON", "PREFIX-TEST"],
     "R-07": ["MEMORY-SOURCES", "SAMPLING-COMPARISON"]
@@ -32,7 +35,7 @@ test("the four new exercises and the original three each appear once in the inte
 });
 
 test("the fixed case needs the current workflow, constraints, experience and criteria within budget", () => {
-  const { COURSE_DATA, CourseValidators: v } = course();
+  const { COURSE_DATA, CourseValidators: v, CourseComponents: c } = course();
   const ids = COURSE_DATA.materials.map(item => item.id);
   const required = ["meeting-flow-v2","colleague-feedback-a","pilot-constraints-v1","decision-criteria-v1"];
   for (let mask = 0; mask < 2 ** ids.length; mask++) {
@@ -40,6 +43,10 @@ test("the fixed case needs the current workflow, constraints, experience and cri
     const validation = v.validateContext(selected,{general:"排除过期流程"});
     const expected = selected.length === required.length && required.every(id => selected.includes(id));
     assert.equal(v.allPassed(validation.results), expected, selected.join(","));
+    const brief = c.contextPreview(selected, v.validateContext(selected, {}));
+    assert.equal(brief.includes("可提议小范围试行"), expected, selected.join(","));
+    assert.equal(brief.includes("禁止自动发布"), selected.includes("pilot-constraints-v1"));
+    assert.equal(brief.includes("两版冲突"), selected.includes("meeting-flow-v1") && selected.includes("meeting-flow-v2"));
     if (expected) assert.equal(validation.used,590);
   }
   assert.equal(v.allPassed(v.validateContext(required,{general:"   "}).results),false);

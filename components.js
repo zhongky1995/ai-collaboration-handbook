@@ -133,5 +133,37 @@
     return `<section class="notice notice-warning" role="status"><strong>这个练习在当前版本不可用</strong><span>${escapeHtml(block && block.textAlternative || "你可以继续阅读相关知识，稍后再回来练习。")}</span><a href="#/directory">返回学习路线</a></section>`;
   }
 
-  window.CourseComponents = { escapeHtml, feedbackBadge, feedbackPanel, saveBanner, regularShell, focusShell, stageSpine, artifactSummary, unknownInteraction };
+  // Same teaching evidence and decision rules for the reader and the saved exercise.
+  function contextPreview(ids, validation) {
+    const has = id => ids.includes(id);
+    const current = has("meeting-flow-v2");
+    const old = has("meeting-flow-v1");
+    const feedback = has("colleague-feedback-a");
+    const copy = has("duplicate-feedback");
+    const limits = has("pilot-constraints-v1");
+    const criteria = has("decision-criteria-v1");
+    const ready = validation.results.every(rule => rule.id === "exclusion-reason" || rule.pass);
+    const warnings = [];
+    if (copy) warnings.push(feedback ? "副本占了 80 单位，仍只有三条反馈。" : "只有副本，先回查同事反馈原文。");
+    if (has("tool-claim-unverified")) warnings.push("工具说法待核查，不能用作效果证据。");
+    if (has("visual-style-guide")) warnings.push("视觉指南占用预算，不能回答是否试行。");
+    const flow = current && old ? "两版冲突。旧版允许直接发群，现行 v2 要求主持人复核。移出旧版。" :
+      current ? "按 v2，记录人整理草稿，主持人复核后再发群。" :
+      old ? "v1 写着整理后直接发群，但它已过期。现行做法待查。" : "缺当前流程，暂不能确定谁来复核。";
+    const decision = validation.remaining < 0 ? "超出预算 " + (-validation.remaining) + " 单位，先精简再试。" :
+      ready ? "可提议小范围试行。用同一份记录比较人工和 AI 辅助整理的耗时、漏项和风险，再请负责人决定。" :
+      "暂缓建议。先补齐关键依据，排除冲突或重复材料。";
+    const lines = [
+      ["现行做法", flow],
+      ["同事体验", feedback ? "三条反馈提到耗时、漏记待办和外传风险。尚无试行成效数据。" : "缺反馈原文，无法判断同事遇到了什么问题。"],
+      ["发布限制", limits ? "试行约束要求敏感内容由人确认，禁止自动发布。" : "缺试行约束。能否自动发布尚未确认，先不发送。"],
+      ["评估依据", criteria ? "负责人关注效率、准确性和风险。" : "还要确认负责人按什么标准判断。"]
+    ];
+    return `<strong>模拟简报 · 是否试用 AI 整理例会纪要？</strong>
+      <div class="work-decision ${ready ? "is-ready" : ""}">${decision}</div>
+      ${warnings.map(text => `<div class="work-caution">${text}</div>`).join("")}
+      ${lines.map(([label,text]) => `<div class="work-evidence"><b>${label}</b>${text}</div>`).join("")}`;
+  }
+
+  window.CourseComponents = { contextPreview, escapeHtml, feedbackBadge, feedbackPanel, saveBanner, regularShell, focusShell, stageSpine, artifactSummary, unknownInteraction };
 })();

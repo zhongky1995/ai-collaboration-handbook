@@ -345,3 +345,56 @@ button, summary { cursor: pointer; }
   .primer .query-picker select { font-size: 16px; }
   .primer .primer-sheet { padding: 11px; }
 }
+
+/* Work through one change without leaving the lesson. */
+.work-tools { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin:10px 0; }
+.work-tools [data-count] { color:var(--accent); font-variant-numeric:tabular-nums; }
+.primer .work-options, .primer .work-sort { display:grid; grid-template-columns:minmax(0,1fr); align-items:stretch; gap:6px; margin:0; }
+.primer .work-options label { display:flex; align-items:flex-start; gap:9px; border:1px solid var(--line); border-radius:8px; padding:10px; line-height:1.45; }
+.work-options label:hover { border-color:var(--accent); }
+.work-options label:has(:checked) { background:var(--teal-50); border-color:#96b5a6; }
+.primer .work-options input { margin-top:.19em; }
+.work-options small { display:block; margin:2px 0 0; color:#53645c; font-size:.87em; }
+.work-options label > small { margin-left:auto; min-width:2em; text-align:right; font-variant-numeric:tabular-nums; }
+.work-prose, .work-table { margin-top:10px; font-size:.93em; line-height:1.68; }
+.work-prose > span { display:block; padding:4px 0; }
+.work-prose b, .work-table b, .work-evidence b, .work-transcript b { color:var(--accent); }
+.work-table > div { display:grid; grid-template-columns:3.45em minmax(0,1fr); border-top:1px solid var(--line); }
+.work-table > div > * { padding:6px 4px; }
+.work-table b { background:#2766550c; border-right:1px solid var(--line); font-size:.94em; }
+.work-table > div > span { padding-left:9px; }
+.work-change { background:#fff0cf; }
+.work-prompt { white-space:pre-line; user-select:all; padding:12px; background:var(--teal-50); border-radius:6px; }
+.context-response { margin:18px 0; }
+.work-evidence, .work-caution { border-top:1px solid var(--line); margin-top:9px; padding-top:9px; font-size:.92em; }
+.work-evidence b { margin-right:.6em; }
+.work-decision { padding:10px 12px; border-radius:7px; background:var(--warning-50); margin:10px 0; color:#89411a; font-size:.93em; }
+.work-decision.is-ready { background:var(--teal-50); color:var(--accent-strong); }
+.work-caution { color:#89411a; }
+.work-transcript { padding:12px; margin-bottom:16px; border-left:3px solid #8cac97; background:var(--teal-50); }
+.work-transcript > div { display:grid; grid-template-columns:3.6em minmax(0,1fr); gap:4px; padding:5px 0; }
+.work-sort > div { border-top:1px solid var(--line); padding:8px 0; }
+.primer .work-sort label { display:grid; grid-template-columns:minmax(0,1fr) 9.5em; gap:12px; }
+.work-sort small:not(:empty) { display:block; color:var(--accent-strong); margin-top:7px; font-size:.89em; }
+.work-sort [data-review-state=retry] small { color:#984211; }
+.work-sort select[aria-invalid=true] { border-color:var(--warning-700); }
+.work-sort select[aria-invalid=false] { border-color:var(--accent); }
+@container (max-width:490px) {
+  .primer .work-sort label { grid-template-columns:minmax(0,1fr); gap:5px; }
+  .work-sort select { font-size:16px; }
+  .primer .work-options label { padding:8px; }
+  .primer .work-tools button { flex:1 0 auto; max-width:100%; }
+  .work-transcript > div { display:block; }
+  .work-transcript b { margin-right:.65em; }
+}
+
+.task-delta { font-size:.9em; }
+.task-delta-detail { display:none; }
+@container (max-width:490px) {
+  .primer .task-options { grid-template-columns:repeat(auto-fit,minmax(min(100%,7.3em),1fr)); }
+  .primer .task-options legend { grid-column:1 / -1; }
+  .primer .task-options label { align-items:center; gap:5px; padding:7px 5px; min-height:44px; font-size:.91em; }
+  .primer .task-options input { margin:0; }
+  .task-options small { position:absolute; width:1px; height:1px; clip-path:inset(50%); overflow:hidden; }
+  .task-delta-detail { display:block; margin-bottom:4px; }
+}

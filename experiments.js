@@ -401,7 +401,221 @@
     find("[data-reset]").onclick = () => { resetInputs(root); show(false); };
   }
 
+  const taskFields = [
+    ["use", "用途与读者", "帮产品负责人判断下个版本是否调整新用户引导。"],
+    ["sources", "可用材料", "只使用三家官网的指定页面、内部问题清单和现有流程截图。"],
+    ["format", "输出形态", "用一页对比表列出三条观察、两项建议和待确认问题。"],
+    ["limits", "边界", "官网未展示的功能标为“未确认”，不推断留存或用户规模。"],
+    ["check", "验收标准", "事实逐条标出处，另列推断和建议，缺证据时先列缺口。"],
+    ["owner", "人类责任", "由产品负责人核验版本和事实，决定是否进入评审。"]
+  ];
+
+  function taskDraft(enabled) {
+    const { use, sources, format, limits, check, owner } = enabled;
+    const cite = label => check ? `〔${label}〕` : "";
+    const rows = [
+      ["范围", use ? "给产品负责人 · 下个版本要改首屏引导吗？" : "竞品综述 · 功能、体验与市场趋势"],
+      ["A", sources ? "首屏有三个下一步入口。" + cite("官网 A") : check ? "待补 A 的首屏原图。" : "体验更成熟。"],
+      ["B", sources ? "首页提供示例文件。" + cite("官网 B") : check ? "待补 B 的官网页面。" : "更适合新手。"],
+      ["C", !sources && (limits || check) ? "缺页面，示例导入功能未确认。" :
+        limits || (sources && check) ? "页面没展示示例导入，功能未确认。" + cite("官网 C") : "没有示例导入功能。"],
+      [check ? "推断" : "判断", !sources ? (check || limits ? "缺原始材料，暂缓判断。" : "竞品 A 的留存率更高。") :
+        use ? "我们的空白工作区可能让新用户难以开始。" + cite("内部问题 01、现有截图") :
+          "示例文件可能降低上手难度。" + cite("内部问题 01")],
+      ["建议", use ? "测试首屏入口文案，再试一份可导入的示例。" : "比较功能覆盖，再调研市场定位。"],
+      ["待确认", limits ? "C 是否支持导入？留存效果需另查数据。" : "哪些功能值得跟进？"],
+      ["下一步", owner ? "交产品负责人核验页面版本和事实，由其决定是否评审。" : "建议直接进入评审。"]
+    ];
+    return rows;
+  }
+
+  function mountTask(root) {
+    const find = panel(root, "补齐六格 · 模拟简报", `
+      <div class="primer-note">帮我分析三个竞品，给出产品建议。</div>
+      <div class="work-tools"><b data-count></b><button type="button" class="btn-secondary" data-all>补齐六格</button></div>
+      <div class="primer-columns">
+        <div><fieldset class="work-options task-options"><legend>每次试着只改一项</legend>
+          ${taskFields.map(([id,label,text]) => `<label><input type="checkbox" name="${id}"><span><b>${label}</b><small>${text}</small></span></label>`).join("")}
+        </fieldset>
+        <div class="primer-note task-delta" role="status"></div></div>
+        <div class="primer-sheet"><strong>模拟输出节选</strong><div data-draft></div></div>
+      </div>
+      <details><summary>查看拼好的任务说明</summary><div class="work-prompt" data-prompt></div></details>
+      <details><summary>核对本例的虚构材料</summary>
+        官网 A 的首屏有三个入口，B 的首页提供示例文件，C 当前页没展示示例导入。内部问题 01 记录了一位新用户拿到示例文件后才完成首次导入。现有截图里只有空白工作区。没有留存数据。
+      </details>`);
+    const controls = [...root.querySelectorAll("input")];
+    let previous;
+    function render(changed) {
+      const enabled = Object.fromEntries(controls.map(input => [input.name, input.checked]));
+      const picked = taskFields.filter(([id]) => enabled[id]);
+      const rows = taskDraft(enabled);
+      const table = enabled.format;
+      const affected = rows.filter(([label,text], i) => previous && (table !== previous.table ||
+        label !== previous.rows[i][0] || text !== previous.rows[i][1]));
+      const items = rows.map(row => {
+        const [label,text] = row;
+        const cls = affected.includes(row) ? "work-change" : "";
+        return table ? `<div class="${cls}" role="row"><b role="rowheader">${label}</b><span role="cell">${text}</span></div>`
+          : `<span class="${cls}"><b>${label} </b>${text} </span>`;
+      });
+      find("[data-draft]").innerHTML = table ? `<div class="work-table" role="table" aria-label="简报节选">${items.join("")}</div>`
+        : `<div class="work-prose">${items.join("")}</div>`;
+      find("[data-prompt]").textContent = ["帮我分析三个竞品，给出产品建议。", ...picked.map(field => field[2])].join("\n");
+      find("[data-count]").textContent = `已选 ${picked.length} / 6 格`;
+      find("[data-all]").disabled = picked.length === taskFields.length;
+      let note = "草稿里故意保留了几处越界说法。先选“输出形态”，找找哪句依然缺少依据。";
+      if (changed) {
+        const takeaway = {
+          format: "换排版不会增加证据。看看 C 的功能能否确认。",
+          use: "先明确谁要做决定，再围绕这个决定提建议。",
+          sources: enabled.sources ? "有了材料，能对照官网和截图。仍要逐句检查推断。" : "拿走原始材料，要求标来源也不能凭空变出证据。",
+          limits: "官网没展示只说明这页看不到。功能是否存在，还要另查。",
+          check: "看每条事实能否查到出处。缺材料时应列出缺口。",
+          owner: "建议可以由 AI 起草，是否进入评审要有明确的决定人。",
+          all: "现在单独撤掉“可用材料”，看哪些事实需要改为待查。"
+        };
+        const delta = changed === "format" ? "排版改变，内容保留。" :
+          affected.length ? `已更新${affected.map(row => "「" + row[0] + "」").join("")}。` : "这次输出没变，其他条件已经限制了这处推断。";
+        note = delta + takeaway[changed];
+      }
+      const field = taskFields.find(([id]) => id === changed);
+      const detail = field ? (enabled[changed] ? "加入" : "移除") + "「" + field[2] + "」" : "";
+      const feedback = find("[role=status]");
+      feedback.textContent = note;
+      if (detail) {
+        const line = document.createElement("strong");
+        line.className = "task-delta-detail";
+        line.textContent = detail;
+        feedback.prepend(line);
+      }
+      previous = {table, rows};
+    }
+    root.onchange = event => render(event.target.name);
+    find("[data-all]").onclick = () => { controls.forEach(input => input.checked = true); render("all"); };
+    find("[data-reset]").onclick = () => { resetInputs(root); previous = null; render(); };
+    render();
+  }
+
+  function mountBudget(root) {
+    const { materials, budget } = window.COURSE_DATA;
+    const find = panel(root, "给简报挑材料 · 教学模拟", `
+      <div class="work-tools">
+        <button type="button" class="btn-secondary" data-base>放入四份关键材料</button>
+        <button type="button" class="btn-secondary" data-clear>清空选择</button>
+      </div>
+      <div class="primer-columns">
+        <fieldset class="work-options"><legend>勾选送入本轮的材料</legend>
+          ${materials.map(item => `<label><input type="checkbox" value="${item.id}" ${item.id === "meeting-flow-v1" ? "checked" : ""}>
+            <span>${item.title}</span><small>${item.units}</small></label>`).join("")}
+        </fieldset>
+        <div><div class="budget-summary"><strong data-total></strong>
+          <div class="budget-meter"><span></span></div><small>教学预算单位，按选中的材料累加。</small></div>
+          <div class="primer-sheet" data-brief role="status"></div>
+        </div>
+      </div>
+      <details><summary>查看材料原文摘要</summary>${materials.map(item => `<div class="work-evidence"><b>${item.title}</b>${item.note}</div>`).join("")}</details>`);
+    const inputs = [...root.querySelectorAll("input")];
+    function render() {
+      const ids = inputs.filter(input => input.checked).map(input => input.value);
+      const result = window.CourseValidators.validateContext(ids, {});
+      find("[data-total]").textContent = `${result.used} / ${budget} 单位`;
+      const meter = find(".budget-meter");
+      meter.style.setProperty("--budget", Math.min(100, 100 * result.used / budget) + "%");
+      meter.classList.toggle("over", result.remaining < 0);
+      find("[data-brief]").innerHTML = window.CourseComponents.contextPreview(ids, result);
+    }
+    root.onchange = render;
+    find("[data-base]").onclick = () => {
+      inputs.forEach((input,i) => input.checked = materials[i].signal === "关键");
+      render();
+    };
+    find("[data-clear]").onclick = () => { inputs.forEach(input => input.checked = false); render(); };
+    find("[data-reset]").onclick = () => { resetInputs(root); render(); };
+    render();
+  }
+
+  function mountMinutes(root) {
+    const labels = ["建议", "已确认决定", "行动项", "未决问题"];
+    const lines = ["官网周四发布", "李明周三下班前把风险清单发到项目群", "移动端问题会不会拖延发布"];
+    const find = panel(root, "给纪要分栏 · 模拟周会", `
+      ${choices("chair-version", "只换主持人的第一句话", ["原记录", "换一句话"])}
+      <div class="work-transcript">
+        <div><b>产品</b><span>如果测试顺利，我建议周四发布。</span></div>
+        <div><b>研发</b><span>移动端还有一个问题，周四不一定来得及。</span></div>
+        <div><b>主持人</b><span><mark data-chair></mark>李明周三下班前补一份风险清单。</span></div>
+        <div><b>李明</b><span>可以，周三下班前发到项目群。</span></div>
+      </div>
+      <fieldset class="work-sort"><legend>散会时，这三条信息各放在哪一栏？</legend>
+        ${lines.map((line,i) => `<div>
+          <label><span>${line}</span><select aria-describedby="minutes-hint-${i}">
+            <option value="">选一个栏目</option>${labels.map((label,k) => `<option value="${k}">${label}</option>`).join("")}
+          </select></label>
+          <small id="minutes-hint-${i}"></small></div>`).join("")}
+      </fieldset>
+      <div class="work-tools"><button class="btn-primary" data-review type="button">核对原话</button>
+      <button class="btn-secondary" data-switch type="button">换一句话再试</button></div>
+      <div role="status" class="primer-note"></div>`);
+    const options = [...root.querySelectorAll("select")];
+    const versions = [...root.querySelectorAll("[name=chair-version]")];
+    const result = find("[role=status]");
+    function clearRow(select) {
+      select.removeAttribute("aria-invalid");
+      select.closest("div").removeAttribute("data-review-state");
+      find("#" + select.getAttribute("aria-describedby")).textContent = "";
+    }
+    function changeVersion(switched) {
+      const second = versions[1].checked;
+      find("[data-chair]").textContent = second ? "会议决定周四发布。" : "先不定发布日期。";
+      find("[data-switch]").textContent = second ? "回到原记录" : "换一句话再试";
+      options.forEach(clearRow);
+      result.textContent = switched && options.some(option => option.value) ?
+        "已保留上轮选择。读一遍标出的新原话，只改你认为需要改的栏目，再核对。" :
+        "把产品的提议和主持人最后的表态放在一起看。";
+    }
+    versions.forEach(radio => radio.onchange = () => changeVersion(true));
+    find("[data-switch]").onclick = () => {
+      versions[versions[1].checked ? 0 : 1].checked = true;
+      changeVersion(true);
+      find("[data-chair]").scrollIntoView({block:"center"});
+    };
+    options.forEach(select => select.onchange = () => {
+      clearRow(select);
+      result.textContent = "已更新选择。核对时，试着找出每条判断对应的原话。";
+    });
+    find("[data-review]").onclick = () => {
+      const second = versions[1].checked;
+      const expected = [second ? 1 : 0, 2, 3];
+      const reasons = [
+        second ? "主持人说“会议决定周四发布”，产品的建议已被采纳。" : "产品说“我建议”，主持人说“先不定”。周四仍是提议。",
+        "“周三下班前发到项目群”确认了交清单的时间。原话没有指定谁负责发布官网。",
+        "研发说“不一定来得及”。即便定了日期，记录也没有说明风险已经排除。"
+      ];
+      let correct = 0;
+      let pending = 0;
+      options.forEach((select, i) => {
+        const empty = !select.value;
+        const right = !empty && Number(select.value) === expected[i];
+        correct += Number(right);
+        pending += Number(empty);
+        select.setAttribute("aria-invalid", String(!right));
+        select.closest("div").dataset.reviewState = right ? "pass" : "retry";
+        find("#" + select.getAttribute("aria-describedby")).textContent = empty ? "尚未选择，先试着判断这一条。" :
+          (right ? "判断正确。" : "再看看原文。") + reasons[i];
+      });
+      result.textContent = correct === lines.length ?
+        (second ? "三条都对。周四已成为决定。李明仍在周三交清单，移动端风险仍需追踪。" :
+          "三条都对。会议决定暂不定日期，周四只是一项建议。换一句话，再检查这三栏。") :
+        `答对 ${correct} / 3 条。${pending ? "还有 " + pending + " 条待选择。" : ""}按原话调整后可以再次核对。`;
+    };
+    find("[data-reset]").onclick = () => { resetInputs(root); changeVersion(false); };
+    changeVersion(false);
+  }
+
   window.CourseExperiments = {
+    "TASK-BUILDER": mountTask,
+    "EVIDENCE-BUDGET": mountBudget,
+    "MINUTES-STATUS": mountMinutes,
     "CAUSAL-WINDOW": mountCausalWindow,
     "TRAINING-COMPARISON": mountTrainingComparison,
     "SAMPLING-COMPARISON": mountSamplingComparison,

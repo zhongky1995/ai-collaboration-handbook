@@ -351,8 +351,9 @@
             ${taskArtifact(state, false) ? '<section class="notice notice-info"><strong>已复用上一作品</strong><span>目标：为负责人判断是否试行 AI 会议纪要；无需重复录入。</span></section>' : '<section class="notice notice-warning"><strong>缺少上游作品</strong><span>可以直接用本页的固定案例练习，检查结果会保存在本机。</span></section>'}
             <section class="card mechanism"><h2>最小机制</h2><p>上下文是当前步骤需要的有限工作集。高信号材料必须支持一个具体判断；过期、重复与无关材料会挤占预算。</p></section>
             <form id="context-form" class="card" novalidate>
-              <div class="budget-summary" id="budget-summary"><span>上下文预算</span><strong><span id="budget-used">${current.used}</span> / ${D.budget} 单位</strong><div class="budget-meter ${current.used > D.budget ? "over" : ""}" id="budget-meter" style="--budget:${Math.min(100, current.used / D.budget * 100)}%"><span></span></div><small id="budget-status" role="status" aria-live="polite">剩余 ${current.remaining} 单位</small></div>
+              <div class="budget-summary" id="budget-summary"><span>上下文预算</span><strong><span id="budget-used">${current.used}</span> / ${D.budget} 单位</strong><div class="budget-meter ${current.used > D.budget ? "over" : ""}" id="budget-meter" style="--budget:${Math.min(100, current.used / D.budget * 100)}%"><span></span></div><small id="budget-status" role="status" aria-live="polite">${current.remaining < 0 ? "超出" : "剩余"} ${Math.abs(current.remaining)} 单位</small></div>
               <fieldset id="context-materials"><legend>选择进入当前上下文的材料</legend><div class="material-list">${D.materials.map((item) => `<label class="material-card"><input type="checkbox" name="context-material" value="${item.id}" ${existing.selectedMaterials.includes(item.id) ? "checked" : ""}><span><h3>${C.escapeHtml(item.title)}</h3><p>${C.escapeHtml(item.note)}</p><span class="feedback-kind">${C.escapeHtml(item.signal)}</span></span><small>${item.units} 单位 · ${C.escapeHtml(item.version)}</small></label>`).join("")}</div></fieldset>
+              <div class="primer-sheet context-response" role="status" id="context-response">${C.contextPreview(existing.selectedMaterials || [], current)}</div>
               <div class="field exclusion-box" id="exclusion-reason"><label for="exclude-reason">记录至少一项排除理由</label><textarea id="exclude-reason" placeholder="例如：meeting-flow-v1 已被 v2 替代，避免版本冲突。">${C.escapeHtml(existing.exclusionReasons.general || "")}</textarea></div>
               <div class="form-actions"><a class="text-link" href="#/learn/unit/evolution">先看演化阶梯</a><button class="btn-primary" data-primary-cta id="check-context">检查并保存材料选择</button></div>
             </form>
@@ -380,6 +381,7 @@
     });
     document.querySelectorAll('input[name="context-material"]').forEach((input) => input.addEventListener("change", () => {
       const values = collectContext(); const result = V.validateContext(values.selected, values.reasons);
+      document.getElementById("context-response").innerHTML = C.contextPreview(values.selected, result);
       document.getElementById("budget-used").textContent = result.used;
       document.getElementById("budget-status").textContent = result.remaining >= 0 ? `剩余 ${result.remaining} 单位` : `超出 ${Math.abs(result.remaining)} 单位`;
       const meter = document.getElementById("budget-meter"); meter.style.setProperty("--budget", `${Math.min(100, result.used / D.budget * 100)}%`); meter.classList.toggle("over", result.used > D.budget);
